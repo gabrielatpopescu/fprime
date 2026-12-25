@@ -86,6 +86,15 @@ TEST_F(PosixFileSystemTest, DetectSpecialPathTypes) {
         << "Failed to remove test directory";
 }
 
+TEST_F(PosixFileSystemTest, GetFileSizeRejectsDirectory) {
+    ASSERT_EQ(Os::FileSystem::getPathType(m_test_dir.c_str()),
+              Os::FileSystem::PathType::DIRECTORY);
+
+    FwSizeType size = 0;
+    EXPECT_NE(Os::FileSystem::getFileSize(m_test_dir.c_str(), size),
+              Os::FileSystem::Status::OP_OK);
+}
+
 int main(int argc, char** argv) {
     STest::Random::seed();
     ::testing::InitGoogleTest(&argc, argv);

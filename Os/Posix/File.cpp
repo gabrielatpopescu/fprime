@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <limits>
 #include <type_traits>
+#include <sys/stat.h>
 
 #include <Fw/Types/Assert.hpp>
 #include <Os/File.hpp>
@@ -142,9 +143,19 @@ void PosixFile::close() {
 }
 
 PosixFile::Status PosixFile::size(FwSizeType& size_result) {
+    size_result = 0;
+    struct stat file_info {};
+    if (::fstat(this->m_handle.m_file_descriptor, &file_info) == -1) {
+        const int errno_store = errno;
+        return Os::Posix::errno_to_file_status(errno_store);
+    }
+
+    if (S_ISDIR(file_info.st_mode)) {
+        return Os::File::Status::INVALID_ARGUMENT;
+    }
+
     FwSizeType current_position = 0;
     Status status = this->position(current_position);
-    size_result = 0;
     if (Os::File::Status::OP_OK == status) {
         // Must be a coding error if current_position is larger than off_t max in Posix File
         FW_ASSERT(current_position <= OFF_T_MAX_LIMIT);
