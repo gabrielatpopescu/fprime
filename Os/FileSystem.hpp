@@ -472,26 +472,26 @@ template <typename T>
 typename FileSystemCommon<T>::Status FileSystemCommon<T>::copyFile(const char* sourcePath, const char* destPath) {
     FW_ASSERT(sourcePath != nullptr);
     FW_ASSERT(destPath != nullptr);
+
     Os::File source;
-    Os::File destination;
     Os::File::Status fileStatus = source.open(sourcePath, Os::File::OPEN_READ);
-    if (fileStatus != Os::File::OP_OK) {
-        return FileSystemCommon::handleFileError(fileStatus);
-    }
-    fileStatus = destination.open(destPath, Os::File::OPEN_CREATE, Os::File::OverwriteType::OVERWRITE);
     if (fileStatus != Os::File::OP_OK) {
         return FileSystemCommon::handleFileError(fileStatus);
     }
 
     FwSizeType sourceFileSize = 0;
-    FileSystemCommon::Status fs_status = FileSystemCommon::getFileSize(sourcePath, sourceFileSize);
-    if (fs_status != FileSystemCommon::Status::OP_OK) {
-        return fs_status;
+    fileStatus = source.size(sourceFileSize);
+    if (fileStatus != Os::File::OP_OK) {
+        return FileSystemCommon::handleFileError(fileStatus);
     }
 
-    fs_status = FileSystemCommon::copyFileData(source, destination, sourceFileSize);
+    Os::File destination;
+    fileStatus = destination.open(destPath, Os::File::OPEN_CREATE, Os::File::OverwriteType::OVERWRITE);
+    if (fileStatus != Os::File::OP_OK) {
+        return FileSystemCommon::handleFileError(fileStatus);
+    }
 
-    return fs_status;
+    return FileSystemCommon::copyFileData(source, destination, sourceFileSize);
 }  // end copyFile
 
 template <typename T>

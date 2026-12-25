@@ -3,6 +3,8 @@
 // \brief tests for posix implementation for Os::FileSystem
 // ======================================================================
 #include <gtest/gtest.h>
+#include <fstream>
+#include <sstream>
 #include "Fw/Types/String.hpp"
 #include "Os/Posix/Task.hpp"
 #include "Os/test/ut/filesystem/CommonTests.hpp"
@@ -93,6 +95,27 @@ TEST_F(PosixFileSystemTest, GetFileSizeRejectsDirectory) {
     FwSizeType size = 0;
     EXPECT_NE(Os::FileSystem::getFileSize(m_test_dir.c_str(), size),
               Os::FileSystem::Status::OP_OK);
+}
+
+TEST_F(PosixFileSystemTest, CopyFilePreservesDestinationOnInvalidSource) {
+    const std::string destination = m_test_dir + "/destination.txt";
+    const std::string expected = "keep this content\n";
+
+    std::ofstream output(destination);
+    output << expected;
+    output.close();
+    ASSERT_TRUE(output.good());
+
+    const auto status = Os::FileSystem::copyFile(m_test_dir.c_str(), destination.c_str());
+    EXPECT_NE(status, Os::FileSystem::Status::OP_OK);
+
+    std::ifstream input(destination);
+    std::ostringstream contents;
+    contents << input.rdbuf();
+    input.close();
+
+    EXPECT_EQ(contents.str(), expected);
+    EXPECT_EQ(Os::FileSystem::removeFile(destination.c_str()), Os::FileSystem::Status::OP_OK);
 }
 
 int main(int argc, char** argv) {
