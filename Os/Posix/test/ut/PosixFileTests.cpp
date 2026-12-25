@@ -183,6 +183,11 @@ TEST(PosixFileErrorHandling, WriteNoSpaceSurfacesError) {
     // Before the fix: status == OP_OK with size == 0 (false success).
     EXPECT_NE(status, Os::File::Status::OP_OK);
     EXPECT_EQ(status, Os::File::Status::NO_SPACE);  // ENOSPC maps to NO_SPACE
+
+    size = sizeof(buffer);
+    status = file.write(buffer, size, Os::File::WaitType::WAIT);
+    EXPECT_EQ(status, Os::File::Status::NO_SPACE);
+    EXPECT_EQ(size, 0U);
     file.close();
 }
 
